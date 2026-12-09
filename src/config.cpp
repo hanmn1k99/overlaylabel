@@ -306,6 +306,16 @@ std::wstring GetExecutableDirectory() {
     return exePath.substr(0, slash);
 }
 
+std::wstring GetSharedConfigFilePath() {
+    wchar_t commonAppData[MAX_PATH] = {};
+    if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_COMMON_APPDATA, nullptr, SHGFP_TYPE_CURRENT, commonAppData))) {
+        std::wstring dir = std::wstring(commonAppData) + L"\\OverlayLabel";
+        CreateDirectoryW(dir.c_str(), nullptr);
+        return dir + L"\\config.ini";
+    }
+    return L"";
+}
+
 std::wstring GetConfigFilePath() {
     // Portable mode if portable.txt exists next to the executable
     std::wstring exeDir = GetExecutableDirectory();
@@ -319,7 +329,16 @@ std::wstring GetConfigFilePath() {
     if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, appData))) {
         std::wstring dir = std::wstring(appData) + L"\\OverlayLabel";
         CreateDirectoryW(dir.c_str(), nullptr);
-        return dir + L"\\config.ini";
+        std::wstring userCfg = dir + L"\\config.ini";
+
+        // If this user has no config yet, inherit machine-wide default from ProgramData if available
+        if (GetFileAttributesW(userCfg.c_str()) == INVALID_FILE_ATTRIBUTES) {
+            std::wstring sharedCfg = GetSharedConfigFilePath();
+            if (!sharedCfg.empty() && GetFileAttributesW(sharedCfg.c_str()) != INVALID_FILE_ATTRIBUTES) {
+                CopyFileW(sharedCfg.c_str(), userCfg.c_str(), TRUE);
+            }
+        }
+        return userCfg;
     }
     return exeDir + L"\\config.ini";
 }
@@ -495,6 +514,12 @@ bool SaveConfig(const std::wstring& path, const OverlayConfig& cfg) {
     writeInt(L"Style", L"padding_x", cfg.paddingX);
     writeInt(L"Style", L"padding_y", cfg.paddingY);
     writeInt(L"Style", L"corner_radius", cfg.cornerRadius);
+
+    // Best-effort sync to ProgramData so new user accounts on this machine inherit the configured style
+    std::wstring sharedCfg = GetSharedConfigFilePath();
+    if (!sharedCfg.empty() && sharedCfg != path) {
+        CopyFileW(path.c_str(), sharedCfg.c_str(), FALSE);
+    }
 
     return true;
 }

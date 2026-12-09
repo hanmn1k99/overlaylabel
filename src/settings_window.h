@@ -43,6 +43,7 @@ private:
     void NotifyPreview(bool immediateSave = true);
     void ScheduleAutoSave();
     void FlushAutoSave();
+    void CommitNumericInputs();
     bool PickColor(COLORREF& color);
     void PickFont();
     void PickLogo();
@@ -58,6 +59,7 @@ private:
     bool syncing_ = false;
     bool cancelled_ = false;
     bool dirty_ = false;
+    bool numericPending_ = false;
 
     OverlayConfig originalConfig_;
     bool originalAutoStart_ = false;

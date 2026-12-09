@@ -658,8 +658,10 @@ void PrintDialog::HandleDirectPrint() {
 LRESULT PrintDialog::HandleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
     switch (msg) {
         case WM_CREATE:
+            syncing_ = true;
             CreateControls();
             SyncControlsFromJob();
+            syncing_ = false;
             return 0;
 
         case WM_CTLCOLORSTATIC: {

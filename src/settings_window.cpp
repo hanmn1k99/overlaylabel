@@ -52,6 +52,7 @@ constexpr int IDC_BTN_OPEN_PRINT = 2041;
 constexpr int IDC_BTN_SAVE = IDOK;
 constexpr int IDC_BTN_CANCEL = IDCANCEL;
 constexpr UINT_PTR IDT_AUTOSAVE = 100;
+constexpr UINT_PTR IDT_NUMERIC_COMMIT = 101;
 
 UINT GetPrimaryDpi() {
     HDC hdc = GetDC(nullptr);
@@ -145,6 +146,7 @@ void SettingsWindow::Open(HINSTANCE hInstance,
     onOpenPrint_ = std::move(onOpenPrint);
     cancelled_ = false;
     dirty_ = false;
+    numericPending_ = false;
     dpi_ = GetPrimaryDpi();
 
     ACTCTXW actCtx = {};
@@ -303,14 +305,16 @@ void SettingsWindow::CreateControls() {
     SendMessageW(hCombo, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"G\u00F3c d\u01B0\u1EDBi b\u00EAn tr\u00E1i"));
 
     addCtrl(0, L"STATIC", L"L\u1EC1 ngang (X):", SS_LEFT, 28, 262, 92, 20, 0);
-    HWND hMx = addCtrl(0, TRACKBAR_CLASSW, L"", WS_TABSTOP | TBS_HORZ | TBS_NOTICKS, 126, 258, 268, 26, IDC_SLIDER_MX);
+    HWND hMx = addCtrl(0, TRACKBAR_CLASSW, L"", WS_TABSTOP | TBS_HORZ | TBS_NOTICKS, 126, 258, 254, 26, IDC_SLIDER_MX);
     SendMessageW(hMx, TBM_SETRANGE, TRUE, MAKELONG(0, 200));
-    addCtrl(0, L"STATIC", L"18 px", SS_RIGHT, 398, 262, 58, 20, IDC_VAL_MX);
+    addCtrl(WS_EX_CLIENTEDGE, L"EDIT", L"", WS_TABSTOP | ES_NUMBER | ES_RIGHT, 386, 259, 46, 22, IDC_VAL_MX);
+    addCtrl(0, L"STATIC", L"px", SS_LEFT, 436, 262, 20, 20, 0);
 
     addCtrl(0, L"STATIC", L"L\u1EC1 d\u1ECDc (Y):", SS_LEFT, 28, 292, 92, 20, 0);
-    HWND hMy = addCtrl(0, TRACKBAR_CLASSW, L"", WS_TABSTOP | TBS_HORZ | TBS_NOTICKS, 126, 288, 268, 26, IDC_SLIDER_MY);
+    HWND hMy = addCtrl(0, TRACKBAR_CLASSW, L"", WS_TABSTOP | TBS_HORZ | TBS_NOTICKS, 126, 288, 254, 26, IDC_SLIDER_MY);
     SendMessageW(hMy, TBM_SETRANGE, TRUE, MAKELONG(0, 200));
-    addCtrl(0, L"STATIC", L"14 px", SS_RIGHT, 398, 292, 58, 20, IDC_VAL_MY);
+    addCtrl(WS_EX_CLIENTEDGE, L"EDIT", L"", WS_TABSTOP | ES_NUMBER | ES_RIGHT, 386, 289, 46, 22, IDC_VAL_MY);
+    addCtrl(0, L"STATIC", L"px", SS_LEFT, 436, 292, 20, 20, 0);
 
     addCtrl(0, L"BUTTON", L"T\u1EA5t c\u1EA3 m\u00E0n h\u00ECnh", WS_TABSTOP | BS_AUTOCHECKBOX, 28, 328, 134, 22, IDC_CHK_ALLMON);
     addCtrl(0, L"BUTTON", L"N\u00E9 Taskbar", WS_TABSTOP | BS_AUTOCHECKBOX, 174, 328, 104, 22, IDC_CHK_TASKBAR);
@@ -336,9 +340,10 @@ void SettingsWindow::CreateControls() {
     addCtrl(0, L"BUTTON", L"X\u00F3a", WS_TABSTOP | BS_PUSHBUTTON, 402, 463, 54, 26, IDC_BTN_CLEAR_LOGO);
 
     addCtrl(0, L"STATIC", L"K\u00EDch th\u01B0\u1EDBc:", SS_LEFT, 28, 502, 92, 20, 0);
-    HWND hFs = addCtrl(0, TRACKBAR_CLASSW, L"", WS_TABSTOP | TBS_HORZ | TBS_NOTICKS, 126, 498, 268, 26, IDC_SLIDER_FONTSIZE);
+    HWND hFs = addCtrl(0, TRACKBAR_CLASSW, L"", WS_TABSTOP | TBS_HORZ | TBS_NOTICKS, 126, 498, 254, 26, IDC_SLIDER_FONTSIZE);
     SendMessageW(hFs, TBM_SETRANGE, TRUE, MAKELONG(50, 250));
-    addCtrl(0, L"STATIC", L"100%", SS_RIGHT, 398, 502, 58, 20, IDC_VAL_FONTSIZE);
+    addCtrl(WS_EX_CLIENTEDGE, L"EDIT", L"", WS_TABSTOP | ES_NUMBER | ES_RIGHT, 386, 499, 46, 22, IDC_VAL_FONTSIZE);
+    addCtrl(0, L"STATIC", L"%", SS_LEFT, 436, 502, 20, 20, 0);
 
     addCtrl(0, L"STATIC", L"M\u00E0u ch\u1EEF:", SS_LEFT, 28, 536, 62, 20, 0);
     addCtrl(0, L"BUTTON", L"", WS_TABSTOP | BS_OWNERDRAW, 94, 532, 78, 24, IDC_BTN_TEXTCOLOR);
@@ -352,9 +357,10 @@ void SettingsWindow::CreateControls() {
     addCtrl(0, L"BUTTON", L"", WS_TABSTOP | BS_OWNERDRAW, 254, 564, 78, 24, IDC_BTN_SHADOWCOLOR);
 
     addCtrl(0, L"STATIC", L"\u0110\u1ED9 trong su\u1ED1t:", SS_LEFT, 28, 602, 92, 20, 0);
-    HWND hOp = addCtrl(0, TRACKBAR_CLASSW, L"", WS_TABSTOP | TBS_HORZ | TBS_NOTICKS, 126, 598, 268, 26, IDC_SLIDER_OPACITY);
+    HWND hOp = addCtrl(0, TRACKBAR_CLASSW, L"", WS_TABSTOP | TBS_HORZ | TBS_NOTICKS, 126, 598, 254, 26, IDC_SLIDER_OPACITY);
     SendMessageW(hOp, TBM_SETRANGE, TRUE, MAKELONG(0, 90));
-    addCtrl(0, L"STATIC", L"4%", SS_RIGHT, 398, 602, 58, 20, IDC_VAL_OPACITY);
+    addCtrl(WS_EX_CLIENTEDGE, L"EDIT", L"", WS_TABSTOP | ES_NUMBER | ES_RIGHT, 386, 599, 46, 22, IDC_VAL_OPACITY);
+    addCtrl(0, L"STATIC", L"%", SS_LEFT, 436, 602, 20, 20, 0);
 
     addCtrl(0, L"STATIC",
             L"M\u1ECDi thay \u0111\u1ED5i \u0111\u01B0\u1EE3c t\u1EF1 \u0111\u1ED9ng l\u01B0u v\u00E0 xem tr\u01B0\u1EDBc tr\u1EF1c ti\u1EBFp.",
@@ -369,6 +375,10 @@ void SettingsWindow::CreateControls() {
 
 void SettingsWindow::SyncControlsFromDraft() {
     syncing_ = true;
+    numericPending_ = false;
+    if (hwnd_ && IsWindow(hwnd_)) {
+        KillTimer(hwnd_, IDT_NUMERIC_COMMIT);
+    }
 
     SetDlgItemTextW(hwnd_, IDC_EDIT_FORMAT, draftConfig_.format.c_str());
     SetDlgItemTextW(hwnd_, IDC_EDIT_SUBTEXT, draftConfig_.subText.c_str());
@@ -405,13 +415,11 @@ void SettingsWindow::SyncControlsFromDraft() {
 }
 
 void SettingsWindow::UpdateValueLabels() {
-    wchar_t buf[64] = {};
+    bool prevSync = syncing_;
+    syncing_ = true;
 
-    std::swprintf(buf, 64, L"%d px", draftConfig_.marginX);
-    SetDlgItemTextW(hwnd_, IDC_VAL_MX, buf);
-
-    std::swprintf(buf, 64, L"%d px", draftConfig_.marginY);
-    SetDlgItemTextW(hwnd_, IDC_VAL_MY, buf);
+    SetDlgItemInt(hwnd_, IDC_VAL_MX, static_cast<UINT>(draftConfig_.marginX), FALSE);
+    SetDlgItemInt(hwnd_, IDC_VAL_MY, static_cast<UINT>(draftConfig_.marginY), FALSE);
 
     std::wstring fontDesc = draftConfig_.fontName + L", " + std::to_wstring(draftConfig_.fontSize) + L" pt";
     if (draftConfig_.bold) {
@@ -429,14 +437,14 @@ void SettingsWindow::UpdateValueLabels() {
         SetDlgItemTextW(hwnd_, IDC_EDIT_LOGO, fileName.c_str());
     }
 
-    std::swprintf(buf, 64, L"%d%%", draftConfig_.scalePercent);
-    SetDlgItemTextW(hwnd_, IDC_VAL_FONTSIZE, buf);
+    SetDlgItemInt(hwnd_, IDC_VAL_FONTSIZE, static_cast<UINT>(draftConfig_.scalePercent), FALSE);
 
     int transparencyPct = 100 - static_cast<int>(std::round(static_cast<double>(draftConfig_.opacity) * 100.0 / 255.0));
     if (transparencyPct < 0) transparencyPct = 0;
     if (transparencyPct > 90) transparencyPct = 90;
-    std::swprintf(buf, 64, L"%d%%", transparencyPct);
-    SetDlgItemTextW(hwnd_, IDC_VAL_OPACITY, buf);
+    SetDlgItemInt(hwnd_, IDC_VAL_OPACITY, static_cast<UINT>(transparencyPct), FALSE);
+
+    syncing_ = prevSync;
 }
 
 void SettingsWindow::UpdateEnabledStates() {
@@ -493,6 +501,51 @@ void SettingsWindow::FlushAutoSave() {
         dirty_ = false;
         onSave_(draftConfig_, draftAutoStart_);
     }
+}
+
+void SettingsWindow::CommitNumericInputs() {
+    if (!hwnd_ || !IsWindow(hwnd_)) return;
+    KillTimer(hwnd_, IDT_NUMERIC_COMMIT);
+    if (!numericPending_) return;
+    numericPending_ = false;
+
+    auto readClamped = [&](int ctrlId, int minVal, int maxVal, int fallback) -> int {
+        BOOL ok = FALSE;
+        UINT raw = GetDlgItemInt(hwnd_, ctrlId, &ok, FALSE);
+        if (!ok) return fallback;
+        int v = static_cast<int>(raw);
+        if (v < minVal) v = minVal;
+        if (v > maxVal) v = maxVal;
+        return v;
+    };
+
+    int curTrans = 100 - static_cast<int>(std::round(static_cast<double>(draftConfig_.opacity) * 100.0 / 255.0));
+    if (curTrans < 0) curTrans = 0;
+    if (curTrans > 90) curTrans = 90;
+
+    int mx = readClamped(IDC_VAL_MX, 0, 500, draftConfig_.marginX);
+    int my = readClamped(IDC_VAL_MY, 0, 500, draftConfig_.marginY);
+    int sc = readClamped(IDC_VAL_FONTSIZE, 50, 250, draftConfig_.scalePercent);
+    int tr = readClamped(IDC_VAL_OPACITY, 0, 90, curTrans);
+
+    draftConfig_.marginX = mx;
+    draftConfig_.marginY = my;
+    draftConfig_.scalePercent = sc;
+    int alpha = static_cast<int>(std::round((100.0 - static_cast<double>(tr)) * 255.0 / 100.0));
+    if (alpha < 25) alpha = 25;
+    if (alpha > 255) alpha = 255;
+    draftConfig_.opacity = static_cast<BYTE>(alpha);
+
+    bool prevSync = syncing_;
+    syncing_ = true;
+    SendDlgItemMessageW(hwnd_, IDC_SLIDER_MX, TBM_SETPOS, TRUE, mx > 200 ? 200 : mx);
+    SendDlgItemMessageW(hwnd_, IDC_SLIDER_MY, TBM_SETPOS, TRUE, my > 200 ? 200 : my);
+    SendDlgItemMessageW(hwnd_, IDC_SLIDER_FONTSIZE, TBM_SETPOS, TRUE, sc);
+    SendDlgItemMessageW(hwnd_, IDC_SLIDER_OPACITY, TBM_SETPOS, TRUE, tr);
+    UpdateValueLabels();
+    syncing_ = prevSync;
+
+    NotifyPreview(true);
 }
 
 bool SettingsWindow::PickColor(COLORREF& color) {
@@ -592,8 +645,12 @@ void SettingsWindow::DrawColorButton(const DRAWITEMSTRUCT* dis, COLORREF color, 
 LRESULT SettingsWindow::HandleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
     switch (msg) {
         case WM_CREATE:
+            syncing_ = true;
             CreateControls();
             SyncControlsFromDraft();
+            syncing_ = false;
+            dirty_ = false;
+            numericPending_ = false;
             return 0;
 
         case WM_CTLCOLORSTATIC: {
@@ -634,10 +691,16 @@ LRESULT SettingsWindow::HandleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
                 FlushAutoSave();
                 return 0;
             }
+            if (wParam == IDT_NUMERIC_COMMIT) {
+                CommitNumericInputs();
+                return 0;
+            }
             break;
 
         case WM_HSCROLL: {
             if (syncing_) return 0;
+            numericPending_ = false;
+            KillTimer(hwnd_, IDT_NUMERIC_COMMIT);
             HWND hSlider = reinterpret_cast<HWND>(lParam);
             if (!hSlider) break;
             int id = GetDlgCtrlID(hSlider);
@@ -722,6 +785,52 @@ LRESULT SettingsWindow::HandleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
                         UpdateEnabledStates();
                         InvalidateRect(GetDlgItem(hwnd_, IDC_BTN_ACCENTCOLOR), nullptr, TRUE);
                         NotifyPreview(false);
+                    }
+                    return 0;
+
+                case IDC_VAL_MX:
+                case IDC_VAL_MY:
+                case IDC_VAL_FONTSIZE:
+                case IDC_VAL_OPACITY:
+                    if (code == EN_CHANGE) {
+                        // Schedule 3-second idle auto-commit & auto-save so user never needs to click Save/outside
+                        numericPending_ = true;
+                        SetTimer(hwnd_, IDT_NUMERIC_COMMIT, 3000, nullptr);
+
+                        BOOL ok = FALSE;
+                        UINT raw = GetDlgItemInt(hwnd_, id, &ok, FALSE);
+                        if (!ok) {
+                            return 0;
+                        }
+                        int val = static_cast<int>(raw);
+                        if (id == IDC_VAL_MX) {
+                            if (val > 500) val = 500;
+                            draftConfig_.marginX = val;
+                            SendDlgItemMessageW(hwnd_, IDC_SLIDER_MX, TBM_SETPOS, TRUE, val > 200 ? 200 : val);
+                            NotifyPreview(false);
+                        } else if (id == IDC_VAL_MY) {
+                            if (val > 500) val = 500;
+                            draftConfig_.marginY = val;
+                            SendDlgItemMessageW(hwnd_, IDC_SLIDER_MY, TBM_SETPOS, TRUE, val > 200 ? 200 : val);
+                            NotifyPreview(false);
+                        } else if (id == IDC_VAL_FONTSIZE) {
+                            if (val >= 50 && val <= 250) {
+                                draftConfig_.scalePercent = val;
+                                SendDlgItemMessageW(hwnd_, IDC_SLIDER_FONTSIZE, TBM_SETPOS, TRUE, val);
+                                NotifyPreview(false);
+                            }
+                        } else if (id == IDC_VAL_OPACITY) {
+                            if (val <= 90) {
+                                int alpha = static_cast<int>(std::round((100.0 - static_cast<double>(val)) * 255.0 / 100.0));
+                                if (alpha < 25) alpha = 25;
+                                if (alpha > 255) alpha = 255;
+                                draftConfig_.opacity = static_cast<BYTE>(alpha);
+                                SendDlgItemMessageW(hwnd_, IDC_SLIDER_OPACITY, TBM_SETPOS, TRUE, val);
+                                NotifyPreview(false);
+                            }
+                        }
+                    } else if (code == EN_KILLFOCUS) {
+                        CommitNumericInputs();
                     }
                     return 0;
 
@@ -836,6 +945,7 @@ LRESULT SettingsWindow::HandleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
 
                 case IDC_BTN_SAVE:
                 case IDC_BTN_CANCEL:
+                    CommitNumericInputs();
                     FlushAutoSave();
                     DestroyWindow(hwnd_);
                     return 0;
@@ -844,12 +954,14 @@ LRESULT SettingsWindow::HandleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
         }
 
         case WM_CLOSE:
+            CommitNumericInputs();
             FlushAutoSave();
             DestroyWindow(hwnd_);
             return 0;
 
         case WM_DESTROY:
             KillTimer(hwnd_, IDT_AUTOSAVE);
+            KillTimer(hwnd_, IDT_NUMERIC_COMMIT);
             if (!cancelled_) {
                 FlushAutoSave();
             }

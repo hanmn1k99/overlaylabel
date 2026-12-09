@@ -6,7 +6,7 @@
 
 **Phần mềm hiển thị nhãn tên người dùng phong cách Quán nét / Cyber HUD — Always On Top, Xuyên chuột hoàn toàn & In nhãn phòng máy A4 cho Windows**
 
-[![Version](https://img.shields.io/badge/Version-v1.1.0-00B4D8?style=for-the-badge)](https://github.com/hanmn1k99/overlaylabel/releases)
+[![Version](https://img.shields.io/badge/Version-v1.1.1-00B4D8?style=for-the-badge)](https://github.com/hanmn1k99/overlaylabel/releases)
 [![Platform](https://img.shields.io/badge/Platform-Windows%207%20%7C%208%20%7C%2010%20%7C%2011-0078D6?style=for-the-badge&logo=windows&logoColor=white)](#cài-đặt--sử-dụng)
 [![Language](https://img.shields.io/badge/C%2B%2B17-Win32%20API%20%2B%20GDI%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)](#kiến-trúc-kỹ-thuật)
 [![Size](https://img.shields.io/badge/Binary-~430%20KB%20%C2%B7%20Zero%20Runtime-22C55E?style=for-the-badge)](#tính-năng-nổi-bật)
@@ -82,8 +82,8 @@ Mở ngay bằng nút **`In nhãn (PDF)...`** trong cửa sổ **Cài đặt**:
 ## Cài đặt & Sử dụng
 
 ### Cách 1: Dùng bộ cài đặt Windows *(khuyên dùng)*
-1. Tải **`OverlayLabel-Setup-1.1.0.exe`** tại trang [Releases](https://github.com/hanmn1k99/overlaylabel/releases).
-2. Chạy bộ cài đặt, chọn cài cho **riêng bạn** (không cần quyền Admin) hoặc **tất cả người dùng** (`Program Files`).
+1. Tải **`OverlayLabel-Setup-1.1.1.exe`** tại trang [Releases](https://github.com/hanmn1k99/overlaylabel/releases).
+2. Chạy bộ cài đặt — mặc định cài cho **tất cả người dùng** vào `C:\Program Files\Overlay Label` (tự khởi động cho mọi tài khoản qua `HKLM` và tự đồng bộ cấu hình mẫu qua `ProgramData`), hoặc chọn cài riêng cho tài khoản hiện tại.
 3. Gỡ cài đặt gọn gàng qua **Windows Settings → Apps → Overlay Label** (tự động đóng tiến trình đang chạy và xóa khóa tự khởi động).
 
 ### Cách 2: Chạy trực tiếp (Portable)
@@ -113,11 +113,11 @@ build.bat
 ```
 File xuất ra tại `build\OverlayLabel.exe` (tự động đổi tên bản cũ sang `OverlayLabel.old.exe` nếu ứng dụng đang chạy).
 
-### Biên dịch + Đóng gói bộ cài `OverlayLabel-Setup-1.1.0.exe`
+### Biên dịch + Đóng gói bộ cài `OverlayLabel-Setup-1.1.1.exe`
 ```bat
 build_installer.bat
 ```
-File cài đặt xuất ra tại `dist\OverlayLabel-Setup-1.1.0.exe`.
+File cài đặt xuất ra tại `dist\OverlayLabel-Setup-1.1.1.exe`.
 
 ---
 
